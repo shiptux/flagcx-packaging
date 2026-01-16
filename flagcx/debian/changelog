@@ -1,0 +1,7 @@
+flagcx (0.1.0-1) unstable; urgency=medium
+
+  * Initial release
+  * Support for MetaX and NVIDIA hardware backends
+  * Split packages for runtime and development files
+
+ -- FlagCX Maintainers <noreply@flagopen.ac.cn>  Thu, 15 Jan 2026 00:00:00 +0800

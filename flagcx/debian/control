@@ -1,0 +1,58 @@
+Source: flagcx
+Section: libs
+Priority: optional
+Maintainer: FlagCX Maintainers <noreply@flagopen.ac.cn>
+Build-Depends: debhelper-compat (= 13),
+               g++ (>= 9),
+               make,
+               cmake
+Standards-Version: 4.6.0
+Homepage: https://github.com/flagos-ai/FlagCX
+Vcs-Browser: https://github.com/flagos-ai/FlagCX
+Vcs-Git: https://github.com/flagos-ai/FlagCX.git
+
+Package: libflagcx-metax
+Build-Profiles: <!pkg.flagcx.nvidia-only>
+Architecture: amd64
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: FlagCX communication library for MetaX hardware
+ FlagCX is a scalable and adaptive cross-chip communication library.
+ It serves as a platform where developers, researchers, and AI engineers
+ can collaborate on various projects.
+ .
+ This package contains the shared library built for MetaX hardware with
+ MCCL backend support.
+
+Package: libflagcx-metax-dev
+Build-Profiles: <!pkg.flagcx.nvidia-only>
+Section: libdevel
+Architecture: amd64
+Depends: libflagcx-metax (= ${binary:Version}), ${misc:Depends}
+Description: FlagCX development files for MetaX hardware
+ FlagCX is a scalable and adaptive cross-chip communication library.
+ .
+ This package contains the header files and development files for
+ building applications against libflagcx-metax.
+
+Package: libflagcx-nvidia
+Build-Profiles: <!pkg.flagcx.metax-only>
+Architecture: amd64
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: FlagCX communication library for NVIDIA hardware
+ FlagCX is a scalable and adaptive cross-chip communication library.
+ It serves as a platform where developers, researchers, and AI engineers
+ can collaborate on various projects.
+ .
+ This package contains the shared library built for NVIDIA hardware with
+ NCCL backend support.
+
+Package: libflagcx-nvidia-dev
+Build-Profiles: <!pkg.flagcx.metax-only>
+Section: libdevel
+Architecture: amd64
+Depends: libflagcx-nvidia (= ${binary:Version}), ${misc:Depends}
+Description: FlagCX development files for NVIDIA hardware
+ FlagCX is a scalable and adaptive cross-chip communication library.
+ .
+ This package contains the header files and development files for
+ building applications against libflagcx-nvidia.

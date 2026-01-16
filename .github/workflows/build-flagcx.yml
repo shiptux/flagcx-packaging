@@ -1,0 +1,177 @@
+name: Build FlagCX Debian Packages
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'flagcx/debian/**'
+      - '.github/workflows/build-flagcx.yml'
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      flagcx_version:
+        description: 'FlagCX version to build (e.g., v0.1.0 or commit SHA)'
+        required: true
+        default: 'main'
+      build_backend:
+        description: 'Backend to build'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - nvidia
+          - metax
+
+env:
+  FLAGCX_REPO: https://github.com/FlagOpen/FlagCX.git
+
+jobs:
+  build-nvidia:
+    if: github.event.inputs.build_backend == 'nvidia' || github.event.inputs.build_backend == 'all' || github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout packaging repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Clone FlagCX source
+        run: |
+          FLAGCX_VERSION="${{ github.event.inputs.flagcx_version || 'main' }}"
+          git clone --depth 1 --branch ${FLAGCX_VERSION} ${FLAGCX_REPO} flagcx-source
+
+          # Initialize submodules
+          cd flagcx-source
+          git submodule update --init --recursive --depth 1
+          cd ..
+
+      - name: Apply Debian packaging
+        run: |
+          # Copy debian/ directory to source
+          cp -r flagcx/debian flagcx-source/
+
+          # Copy container files if they don't exist in source
+          if [ ! -d "flagcx-source/container" ]; then
+            mkdir -p flagcx-source/container
+            # You may need to copy containerfiles from somewhere
+          fi
+
+      - name: Build NVIDIA packages
+        run: |
+          cd flagcx-source
+          chmod +x debian/build-in-container.sh
+          ./debian/build-in-container.sh nvidia
+
+      - name: Upload NVIDIA packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: flagcx-nvidia-packages
+          path: flagcx-source/debian-packages/nvidia/*.deb
+          retention-days: 30
+
+      - name: Run lintian
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lintian
+          lintian flagcx-source/debian-packages/nvidia/*.deb || true
+
+  build-metax:
+    if: github.event.inputs.build_backend == 'metax' || github.event.inputs.build_backend == 'all' || github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout packaging repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to MetaX Container Registry
+        if: vars.METAX_REGISTRY_USERNAME != '' && secrets.METAX_REGISTRY_PASSWORD != ''
+        uses: docker/login-action@v3
+        with:
+          registry: cr.metax-tech.com
+          username: ${{ vars.METAX_REGISTRY_USERNAME }}
+          password: ${{ secrets.METAX_REGISTRY_PASSWORD }}
+
+      - name: Clone FlagCX source
+        run: |
+          FLAGCX_VERSION="${{ github.event.inputs.flagcx_version || 'main' }}"
+          git clone --depth 1 --branch ${FLAGCX_VERSION} ${FLAGCX_REPO} flagcx-source
+
+          # Initialize submodules
+          cd flagcx-source
+          git submodule update --init --recursive --depth 1
+          cd ..
+
+      - name: Apply Debian packaging
+        run: |
+          cp -r flagcx/debian flagcx-source/
+          if [ ! -d "flagcx-source/container" ]; then
+            mkdir -p flagcx-source/container
+          fi
+
+      - name: Build MetaX packages
+        run: |
+          cd flagcx-source
+          chmod +x debian/build-in-container.sh
+          ./debian/build-in-container.sh metax
+
+      - name: Upload MetaX packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: flagcx-metax-packages
+          path: flagcx-source/debian-packages/metax/*.deb
+          retention-days: 30
+
+  release:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: [build-nvidia, build-metax]
+    runs-on: ubuntu-22.04
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: packages/
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: flagcx-${{ github.event.inputs.flagcx_version }}-${{ github.run_number }}
+          name: FlagCX ${{ github.event.inputs.flagcx_version }} Debian Packages
+          body: |
+            # FlagCX Debian Packages
+
+            Built from FlagCX version: `${{ github.event.inputs.flagcx_version }}`
+
+            ## Packages
+
+            ### NVIDIA Backend
+            - `libflagcx-nvidia_*_amd64.deb` - Runtime library
+            - `libflagcx-nvidia-dev_*_amd64.deb` - Development headers
+
+            ### MetaX Backend
+            - `libflagcx-metax_*_amd64.deb` - Runtime library
+            - `libflagcx-metax-dev_*_amd64.deb` - Development headers
+
+            ## Installation
+
+            ```bash
+            # For NVIDIA
+            sudo dpkg -i libflagcx-nvidia_*_amd64.deb libflagcx-nvidia-dev_*_amd64.deb
+
+            # For MetaX
+            sudo dpkg -i libflagcx-metax_*_amd64.deb libflagcx-metax-dev_*_amd64.deb
+            ```
+          files: |
+            packages/**/*.deb
+          draft: false
+          prerelease: false

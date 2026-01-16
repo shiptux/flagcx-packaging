@@ -1,0 +1,19 @@
+# Build artifacts
+*.deb
+*.ddeb
+*.buildinfo
+*.changes
+debian-packages/
+
+# Source downloads
+flagcx-source/
+FlagCX/
+
+# Temporary files
+*.log
+.debian-build-*.dockerfile
+
+# IDE
+.vscode/
+.idea/
+*.swp
