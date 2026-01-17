@@ -63,8 +63,8 @@ jobs:
       - name: Build NVIDIA packages
         run: |
           cd flagcx-source
-          chmod +x debian/build-in-container.sh
-          ./debian/build-in-container.sh nvidia
+          chmod +x debian/build-helpers/build-in-container.sh
+          ./debian/build-helpers/build-in-container.sh nvidia
 
       - name: Upload NVIDIA packages
         uses: actions/upload-artifact@v4
@@ -90,14 +90,6 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Login to MetaX Container Registry
-        if: vars.METAX_REGISTRY_USERNAME != '' && secrets.METAX_REGISTRY_PASSWORD != ''
-        uses: docker/login-action@v3
-        with:
-          registry: cr.metax-tech.com
-          username: ${{ vars.METAX_REGISTRY_USERNAME }}
-          password: ${{ secrets.METAX_REGISTRY_PASSWORD }}
-
       - name: Clone FlagCX source
         run: |
           FLAGCX_VERSION="${{ github.event.inputs.flagcx_version || 'main' }}"
@@ -111,15 +103,12 @@ jobs:
       - name: Apply Debian packaging
         run: |
           cp -r flagcx/debian flagcx-source/
-          if [ ! -d "flagcx-source/container" ]; then
-            mkdir -p flagcx-source/container
-          fi
 
-      - name: Build MetaX packages
+      - name: Build MetaX packages using public APT repo
         run: |
           cd flagcx-source
-          chmod +x debian/build-in-container.sh
-          ./debian/build-in-container.sh metax
+          chmod +x debian/build-helpers/build-metax-apt.sh
+          ./debian/build-helpers/build-metax-apt.sh
 
       - name: Upload MetaX packages
         uses: actions/upload-artifact@v4

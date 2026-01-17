@@ -1,15 +1,28 @@
 Source: flagcx
 Section: libs
 Priority: optional
-Maintainer: FlagCX Maintainers <noreply@flagopen.ac.cn>
+Maintainer: Cheng Li <shiptux@gmail.com>
 Build-Depends: debhelper-compat (= 13),
                g++ (>= 9),
                make,
-               cmake
+               cmake,
+               patchelf
 Standards-Version: 4.6.0
 Homepage: https://github.com/flagos-ai/FlagCX
-Vcs-Browser: https://github.com/flagos-ai/FlagCX
-Vcs-Git: https://github.com/flagos-ai/FlagCX.git
+Vcs-Browser: https://github.com/shiptux/flagcx-packaging
+Vcs-Git: https://github.com/shiptux/flagcx-packaging.git
+Rules-Requires-Root: no
+X-Build-Environment: This package is designed to be built in backend-specific
+ container environments that provide the necessary hardware SDK:
+ .
+  - NVIDIA backend: Requires CUDA toolkit (>= 12.0) and libnccl-dev
+    Built in nvcr.io/nvidia/cuda:12.4.1-devel-ubuntu22.04 container
+ .
+  - MetaX backend: Requires maca_sdk (from repos.metax-tech.com)
+    Built in Ubuntu 22.04 with MetaX APT repository configured
+ .
+ The Build-Depends listed above are for the Debian packaging tools only.
+ Backend-specific dependencies are provided by the container environment.
 
 Package: libflagcx-metax
 Build-Profiles: <!pkg.flagcx.nvidia-only>

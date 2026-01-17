@@ -2,10 +2,11 @@
 set -e
 
 # Script to build FlagCX Debian packages using vendor-specific containers
-# Usage: ./debian/build-in-container.sh [metax|nvidia|all]
+# Usage: ./debian/build-helpers/build-in-container.sh [nvidia|all]
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
+# SCRIPT_DIR is now debian/build-helpers/, go up two levels to get project root
+PROJECT_DIR="$(dirname "$(dirname "$SCRIPT_DIR")")"
 BUILD_TYPE="${1:-all}"
 
 # Colors for output
@@ -136,29 +137,21 @@ EOF
 
 # Main execution
 case "$BUILD_TYPE" in
-    metax)
-        log_info "Building MetaX packages using container/containerfile.metax..."
-        log_warn "Note: MetaX container registry requires authentication."
-        log_warn "If the build fails, please login first:"
-        log_warn "  docker login --username=YOUR_USERNAME --password=YOUR_PASSWORD cr.metax-tech.com"
-        build_debian_package "metax"
-        ;;
-    nvidia)
+    nvidia|all)
         log_info "Building NVIDIA packages using container/containerfile.nvidia..."
+        log_info "For MetaX packages, use: ./debian/build-helpers/build-metax-apt.sh (no container auth needed)"
         build_debian_package "nvidia"
         ;;
-    all)
-        log_info "Building packages for all backends..."
-        log_warn "Note: MetaX builds require authentication to cr.metax-tech.com"
-
-        build_debian_package "metax"
-        build_debian_package "nvidia"
-
-        log_info "All packages built successfully!"
+    metax)
+        log_error "MetaX builds via containerfile require authentication."
+        log_info "Use the APT-based build instead (no authentication needed):"
+        log_info "  ./debian/build-helpers/build-metax-apt.sh"
+        exit 1
         ;;
     *)
         log_error "Invalid build type: $BUILD_TYPE"
-        echo "Usage: $0 [metax|nvidia|all]"
+        echo "Usage: $0 [nvidia|all]"
+        echo "For MetaX: ./debian/build-helpers/build-metax-apt.sh"
         exit 1
         ;;
 esac
